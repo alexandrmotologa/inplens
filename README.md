@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/inplens_logo.png" alt="INPLens Mascot Logo" width="160" />
+
 # INPLens
 
 **Real-Time Core Web Vitals INP (Interaction to Next Paint) and LoAF Diagnostic Studio**
@@ -53,13 +55,13 @@ INPLens addresses these issues with an in-browser diagnostic engine, a drop-in f
 ## User Interface
 
 <div align="center">
-  <img src="docs/images/inplens-1.png" alt="INPLens Scorecard and Breakdown" width="49%" />
-  <img src="docs/images/inplens-2.png" alt="LoAF Script Attribution Flame Graph" width="49%" />
+  <img src="docs/images/inplens-1.png" alt="Desktop Studio View (1440x900) - Scorecard, LoAF Breakdown, and Latency Fuzzer" width="49%" />
+  <img src="docs/images/inplens-2.png" alt="Tablet Responsive View (820x1080) - Diagnostic Drawer and Component Hierarchy" width="49%" />
 </div>
 
 <div align="center">
-  <img src="docs/images/inplens-3.png" alt="Layout Thrashing and Reflow Inspector" width="49%" />
-  <img src="docs/images/inplens-4.png" alt="Embed Code Dialog" width="49%" />
+  <img src="docs/images/inplens-3.png" alt="Mobile Responsive View (390x844) - Stacked Core Web Vitals HUD" width="49%" />
+  <img src="docs/images/inplens-4.png" alt="A/B Benchmark Session Comparator Modal with Delta Calculations" width="49%" />
 </div>
 
 ---

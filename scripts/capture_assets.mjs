@@ -14,71 +14,97 @@ if (!existsSync(framesDir)) mkdirSync(framesDir, { recursive: true });
 
 async function run() {
   console.log('Launching browser via Playwright...');
-  const browser = await chromium.launch({
-    headless: true,
-  });
+  const browser = await chromium.launch({ headless: true });
 
-  const context = await browser.newContext({
+  // 1. Desktop Session
+  const desktopContext = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
   });
+  const page = await desktopContext.newPage();
 
-  const page = await context.newPage();
   console.log('Navigating to http://localhost:5190 ...');
   await page.goto('http://localhost:5190', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1000);
 
-  // Frame 1: Initial load
-  await page.screenshot({ path: resolve(outDir, 'inplens-1.png') });
-  await page.screenshot({ path: resolve(framesDir, 'frame-001.png') });
-  console.log('Saved inplens-1.png');
-
   // Trigger Fast Interaction
-  console.log('Clicking Fast Interaction...');
   await page.click('button:has-text("Fast Interaction")');
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: resolve(framesDir, 'frame-002.png') });
+  await page.waitForTimeout(300);
 
   // Trigger Heavy JS Task (180ms)
-  console.log('Clicking Heavy JS Task...');
   await page.click('button:has-text("Heavy JS Task")');
-  await page.waitForTimeout(1000);
-  await page.screenshot({ path: resolve(outDir, 'inplens-2.png') });
-  await page.screenshot({ path: resolve(framesDir, 'frame-003.png') });
-  console.log('Saved inplens-2.png');
+  await page.waitForTimeout(600);
 
   // Trigger Layout Thrashing
-  console.log('Clicking Layout Thrashing...');
   await page.click('button:has-text("Layout Thrashing")');
-  await page.waitForTimeout(1000);
-  await page.screenshot({ path: resolve(outDir, 'inplens-3.png') });
-  await page.screenshot({ path: resolve(framesDir, 'frame-004.png') });
-  console.log('Saved inplens-3.png');
+  await page.waitForTimeout(600);
 
-  // Trigger Burst clicks
-  console.log('Clicking Burst Clicks...');
+  // Capture Screenshot 1: Desktop Studio Overview
+  await page.screenshot({ path: resolve(outDir, 'inplens-1.png') });
+  await page.screenshot({ path: resolve(framesDir, 'frame-001.png') });
+  console.log('Saved inplens-1.png (Desktop Studio)');
+
+  // Capture frames for GIF
   await page.click('button:has-text("Fire Burst Clicks")');
-  await page.waitForTimeout(1200);
-  await page.screenshot({ path: resolve(framesDir, 'frame-005.png') });
-  await page.screenshot({ path: resolve(framesDir, 'frame-006.png') });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: resolve(framesDir, 'frame-002.png') });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: resolve(framesDir, 'frame-003.png') });
 
-  // Open Embed modal
-  console.log('Opening Embed modal...');
-  await page.click('button:has-text("Embed")');
+  // Open A/B Comparator Modal
+  await page.click('button:has-text("Compare A/B")');
   await page.waitForTimeout(600);
   await page.screenshot({ path: resolve(outDir, 'inplens-4.png') });
-  await page.screenshot({ path: resolve(framesDir, 'frame-007.png') });
-  console.log('Saved inplens-4.png');
+  await page.screenshot({ path: resolve(framesDir, 'frame-004.png') });
+  console.log('Saved inplens-4.png (A/B Benchmark Comparator)');
 
   // Close modal
-  await page.click('button:has-text("Done")');
+  await page.click('button:has-text("Close")');
+  await page.waitForTimeout(400);
+
+  // Open Budgets Modal
+  await page.click('button:has-text("Budgets")');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: resolve(framesDir, 'frame-008.png') });
+  await page.screenshot({ path: resolve(framesDir, 'frame-005.png') });
+  await page.click('button:has-text("Done")');
+  await page.waitForTimeout(400);
+
+  await desktopContext.close();
+
+  // 2. Tablet Session (iPad Air / Mini 820x1080)
+  console.log('Capturing Tablet viewport (820x1080)...');
+  const tabletContext = await browser.newContext({
+    viewport: { width: 820, height: 1080 },
+    deviceScaleFactor: 2,
+  });
+  const tabletPage = await tabletContext.newPage();
+  await tabletPage.goto('http://localhost:5190', { waitUntil: 'networkidle' });
+  await tabletPage.waitForTimeout(600);
+  await tabletPage.click('button:has-text("Heavy JS Task")');
+  await tabletPage.waitForTimeout(600);
+  await tabletPage.screenshot({ path: resolve(outDir, 'inplens-2.png') });
+  console.log('Saved inplens-2.png (Tablet Viewport)');
+  await tabletContext.close();
+
+  // 3. Mobile Session (iPhone 14/15 390x844)
+  console.log('Capturing Mobile viewport (390x844)...');
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  });
+  const mobilePage = await mobileContext.newPage();
+  await mobilePage.goto('http://localhost:5190', { waitUntil: 'networkidle' });
+  await mobilePage.waitForTimeout(600);
+  await mobilePage.click('button:has-text("Fast Interaction")');
+  await mobilePage.waitForTimeout(500);
+  await mobilePage.screenshot({ path: resolve(outDir, 'inplens-3.png') });
+  console.log('Saved inplens-3.png (Mobile Viewport)');
+  await mobileContext.close();
 
   await browser.close();
-  console.log('Browser closed. Generating animated demo GIF with ffmpeg...');
 
-  // Generate animated GIF
+  // Generate animated GIF with ffmpeg
+  console.log('Generating animated demo GIF with ffmpeg...');
   const gifPath = resolve(outDir, 'inplens_demo.gif');
   try {
     execSync(

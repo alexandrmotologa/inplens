@@ -4,6 +4,12 @@
   * {
     border-color: rgba(255, 255, 255, 0.08);
   }
+  html, body {
+    overflow-x: hidden;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 /* Custom scrollbar styling */
