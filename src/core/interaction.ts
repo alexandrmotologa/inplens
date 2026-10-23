@@ -43,6 +43,8 @@ export function aggregateInteractionEntries(
   const target = worstEntry.target || entries[0].target || 'unknown';
   const targetTagName = worstEntry.targetTagName || entries[0].targetTagName || '';
   const timestamp = Math.min(...entries.map((e) => e.startTime));
+  const reactComponents = worstEntry.reactComponents || entries[0].reactComponents || [];
+  const breadcrumbs = worstEntry.breadcrumbs || entries[0].breadcrumbs || [];
 
   return {
     id: `interaction-${interactionId}-${Math.round(timestamp)}`,
@@ -57,6 +59,8 @@ export function aggregateInteractionEntries(
     loafEntries: [],
     layoutThrashingCount: 0,
     reflowIncidents: [],
+    reactComponents,
+    breadcrumbs,
   };
 }
 

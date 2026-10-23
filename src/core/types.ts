@@ -1,6 +1,7 @@
 /**
  * INPLens Core Types
- * Definitions for Event Timing, 3-Phase Latency, LoAF Attribution, and Layout Thrashing.
+ * Definitions for Event Timing, 3-Phase Latency, LoAF Attribution, Layout Thrashing,
+ * React Fiber Introspection, Audio Sonification, Performance Budgets, and Session Comparison.
  */
 
 export type INPScoreCategory = 'good' | 'needs-improvement' | 'poor';
@@ -33,6 +34,8 @@ export interface RawPerformanceEventEntry {
   cancelable?: boolean;
   target?: string;
   targetTagName?: string;
+  reactComponents?: string[];
+  breadcrumbs?: string[];
 }
 
 export type LoafInvokerType =
@@ -44,6 +47,13 @@ export type LoafInvokerType =
   | 'module-script'
   | 'unknown';
 
+export interface SourceLocation {
+  sourceFile: string;
+  line: number;
+  column: number;
+  originalFunctionName?: string;
+}
+
 export interface LoafScriptRecord {
   sourceURL: string;
   sourceFunctionName: string;
@@ -52,6 +62,7 @@ export interface LoafScriptRecord {
   duration: number;
   pauseDuration: number;
   forcedStyleAndLayoutDuration: number;
+  resolvedLocation?: SourceLocation;
 }
 
 export interface LoafRecord {
@@ -61,6 +72,7 @@ export interface LoafRecord {
   blockingDuration: number;
   renderStart: number;
   styleAndLayoutStart: number;
+  firstUIEventTimestamp?: number;
   scripts: LoafScriptRecord[];
 }
 
@@ -89,6 +101,9 @@ export interface InteractionRecord {
   loafEntries: LoafRecord[];
   layoutThrashingCount: number;
   reflowIncidents: ReflowIncident[];
+  reactComponents?: string[];
+  breadcrumbs?: string[];
+  targetElement?: Element | null;
 }
 
 export interface INPStats {
@@ -114,11 +129,63 @@ export interface RemediationAdvice {
   codeSnippet?: string;
 }
 
+export interface INPBudgetConfig {
+  maxInpMs?: number;
+  maxP95Ms?: number;
+  maxP75Ms?: number;
+  maxReflows?: number;
+  maxLoafFrames?: number;
+}
+
+export interface BudgetViolation {
+  metric: string;
+  actual: number;
+  threshold: number;
+  severity: 'error' | 'warning';
+  message: string;
+}
+
+export interface BudgetEvaluationResult {
+  passed: boolean;
+  violations: BudgetViolation[];
+  summary: string;
+  evaluatedAt: string;
+}
+
+export interface AudioSonificationOptions {
+  enabled: boolean;
+  volume?: number; // 0.0 to 1.0
+  muteGood?: boolean;
+}
+
+export interface SessionMetricDiff {
+  metric: string;
+  baseline: number;
+  current: number;
+  delta: number;
+  deltaPercent: number;
+  improved: boolean;
+}
+
+export interface SessionComparisonResult {
+  baselineTimestamp: string;
+  currentTimestamp: string;
+  metricDiffs: SessionMetricDiff[];
+  overallImprovement: boolean;
+  summary: string;
+}
+
 export interface INPLensOptions {
   /** Enable Long Animation Frames observer if supported. Default: true */
   enableLoaf?: boolean;
   /** Enable Layout Thrashing / Reflow interception. Default: true */
   enableReflowDetector?: boolean;
+  /** Enable React Fiber component tree inspection. Default: true */
+  enableReactInspection?: boolean;
+  /** Enable audio sonification for interactions. Default: false */
+  enableAudioFeedback?: boolean;
+  /** Performance budget configuration */
+  budgets?: INPBudgetConfig;
   /** Maximum number of interactions stored in the ring buffer. Default: 200 */
   bufferSize?: number;
   /** Automatically inject in-page floating HUD. Default: true */

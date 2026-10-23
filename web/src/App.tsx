@@ -8,20 +8,29 @@ import {
   Pause,
   Play,
   CheckCircle2,
+  GitCompare,
+  ShieldAlert,
+  MapPin,
 } from 'lucide-react';
 import { useInpData } from './hooks/useInpData';
 import { InpScorecard } from './components/InpScorecard';
 import { ThreePhaseBar } from './components/ThreePhaseBar';
 import { LoafFlameGraph } from './components/LoafFlameGraph';
+import { LoafWaterfallChart } from './components/LoafWaterfallChart';
 import { ReflowAlertList } from './components/ReflowAlertList';
 import { InteractionTable } from './components/InteractionTable';
 import { StressPlayground } from './components/StressPlayground';
 import { RemediationCard } from './components/RemediationCard';
 import { EmbedCodeModal } from './components/EmbedCodeModal';
-import { diagnoseInteraction, diagnoseAggregateStats } from 'inplens';
+import { AudioSettingsToggle } from './components/AudioSettingsToggle';
+import { SessionComparatorModal } from './components/SessionComparatorModal';
+import { BudgetSettingsModal } from './components/BudgetSettingsModal';
+import { SourceMapUploaderModal } from './components/SourceMapUploaderModal';
+import { diagnoseInteraction, diagnoseAggregateStats, exportSessionData } from 'inplens';
 
 export const App: React.FC = () => {
   const {
+    lens,
     stats,
     interactions,
     reflows,
@@ -36,6 +45,9 @@ export const App: React.FC = () => {
   } = useInpData();
 
   const [isEmbedModalOpen, setIsEmbedModalOpen] = useState(false);
+  const [isComparatorOpen, setIsComparatorOpen] = useState(false);
+  const [isBudgetOpen, setIsBudgetOpen] = useState(false);
+  const [isSourceMapOpen, setIsSourceMapOpen] = useState(false);
 
   // Active breakdown is either the manually selected interaction or the worst interaction
   const activeRecord = selectedInteraction || stats.worstInteraction;
@@ -55,6 +67,17 @@ export const App: React.FC = () => {
     ? diagnoseInteraction(activeRecord)
     : diagnoseAggregateStats(stats, stats.worstInteraction);
 
+  const currentSessionPayload = lens ? exportSessionData(lens.buffer) : {
+    version: '1.0.0',
+    exportedAt: new Date().toISOString(),
+    url: typeof window !== 'undefined' ? window.location.href : '',
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+    stats,
+    interactions,
+    reflows,
+    loafs,
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       {/* Top Navigation Bar */}
@@ -68,7 +91,7 @@ export const App: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-base tracking-tight text-white">INPLens</span>
                 <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                  Studio
+                  Studio Pro
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 hidden sm:block">
@@ -77,8 +100,51 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          {/* Action buttons */}
+          {/* Action buttons & feature tools */}
           <div className="flex items-center gap-2">
+            {/* Audio Sonification Toggle */}
+            <AudioSettingsToggle />
+
+            {/* A/B Comparator */}
+            <button
+              onClick={() => setIsComparatorOpen(true)}
+              className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Compare A/B Sessions"
+            >
+              <GitCompare className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="hidden xl:inline">Compare A/B</span>
+            </button>
+
+            {/* Performance Budgets */}
+            <button
+              onClick={() => setIsBudgetOpen(true)}
+              className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Performance Budgets & CI/CD"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden xl:inline">Budgets</span>
+            </button>
+
+            {/* Source Maps */}
+            <button
+              onClick={() => setIsSourceMapOpen(true)}
+              className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Source Map Resolver"
+            >
+              <MapPin className="w-3.5 h-3.5 text-orange-400" />
+              <span className="hidden xl:inline">Source Maps</span>
+            </button>
+
+            {/* Embed Snippet */}
+            <button
+              onClick={() => setIsEmbedModalOpen(true)}
+              className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Code2 className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="hidden sm:inline">Embed</span>
+            </button>
+
+            {/* Observer Status */}
             <button
               onClick={toggleObserving}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
@@ -90,44 +156,39 @@ export const App: React.FC = () => {
               {isObserving ? (
                 <>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Observing</span>
+                  <span className="hidden sm:inline">Observing</span>
                   <Pause className="w-3 h-3 ml-0.5" />
                 </>
               ) : (
                 <>
                   <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  <span>Paused</span>
+                  <span className="hidden sm:inline">Paused</span>
                   <Play className="w-3 h-3 ml-0.5" />
                 </>
               )}
             </button>
 
-            <button
-              onClick={() => setIsEmbedModalOpen(true)}
-              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Code2 className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden sm:inline">Embed</span>
-            </button>
-
+            {/* Export JSON */}
             <button
               onClick={exportJson}
-              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Export session data as JSON"
             >
               <Download className="w-3.5 h-3.5 text-slate-400" />
-              <span className="hidden md:inline">Export JSON</span>
+              <span className="hidden lg:inline">JSON</span>
             </button>
 
+            {/* Export Markdown Report */}
             <button
               onClick={exportMarkdown}
-              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Export full diagnostic report as Markdown"
             >
               <FileText className="w-3.5 h-3.5 text-slate-400" />
-              <span className="hidden md:inline">Report</span>
+              <span className="hidden lg:inline">Report</span>
             </button>
 
+            {/* Clear Data */}
             <button
               onClick={clearData}
               className="p-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-rose-400 border border-slate-800 rounded-lg transition-colors cursor-pointer"
@@ -159,6 +220,9 @@ export const App: React.FC = () => {
         {/* Stress Playground Fuzzer */}
         <StressPlayground />
 
+        {/* LoAF Frame Execution Waterfall */}
+        <LoafWaterfallChart loafs={loafs} />
+
         {/* Split Grid: Latency Analysis vs Diagnostics */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column (7 cols): Three Phase Bar & Interaction Table */}
@@ -167,9 +231,9 @@ export const App: React.FC = () => {
               breakdown={activeBreakdown}
               title={
                 selectedInteraction
-                  ? `Selected Interaction: ${selectedInteraction.type} on ${selectedInteraction.target}`
+                  ? `Selected: ${selectedInteraction.type} on ${selectedInteraction.target}`
                   : stats.worstInteraction
-                  ? `Worst Interaction: ${stats.worstInteraction.type} on ${stats.worstInteraction.target}`
+                  ? `Worst: ${stats.worstInteraction.type} on ${stats.worstInteraction.target}`
                   : 'Three-Phase Latency Decomposition'
               }
               subtitle={
@@ -211,10 +275,29 @@ export const App: React.FC = () => {
         </div>
       </footer>
 
-      {/* Embed Code Modal */}
+      {/* Modals */}
       <EmbedCodeModal
         isOpen={isEmbedModalOpen}
         onClose={() => setIsEmbedModalOpen(false)}
+      />
+
+      <SessionComparatorModal
+        isOpen={isComparatorOpen}
+        onClose={() => setIsComparatorOpen(false)}
+        currentSession={currentSessionPayload}
+      />
+
+      <BudgetSettingsModal
+        isOpen={isBudgetOpen}
+        onClose={() => setIsBudgetOpen(false)}
+        stats={stats}
+        reflows={reflows}
+        loafs={loafs}
+      />
+
+      <SourceMapUploaderModal
+        isOpen={isSourceMapOpen}
+        onClose={() => setIsSourceMapOpen(false)}
       />
     </div>
   );

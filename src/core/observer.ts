@@ -1,6 +1,8 @@
 import { InteractionBuffer } from './buffer';
 import { aggregateInteractionEntries } from './interaction';
 import { RawPerformanceEventEntry } from './types';
+import { extractReactComponentHierarchy } from './react_fiber';
+import { extractDomBreadcrumbs } from '../dom/element_highlighter';
 
 export interface EventTimingObserverOptions {
   durationThreshold?: number;
@@ -142,6 +144,8 @@ export class EventTimingObserver {
     const targetEl = entry.target as Element | null;
     const targetSelector = getElementSelector(targetEl);
     const targetTagName = targetEl ? targetEl.tagName.toLowerCase() : '';
+    const reactComponents = extractReactComponentHierarchy(targetEl);
+    const breadcrumbs = extractDomBreadcrumbs(targetEl);
 
     const raw: RawPerformanceEventEntry = {
       name: entry.name,
@@ -154,6 +158,8 @@ export class EventTimingObserver {
       cancelable: entry.cancelable,
       target: targetSelector,
       targetTagName,
+      reactComponents,
+      breadcrumbs,
     };
 
     // If interactionId is 0 (unsupported or synthetic), generate a synthetic bucket based on timestamp

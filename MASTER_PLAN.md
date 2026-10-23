@@ -138,44 +138,44 @@ inplens/
 ## 3. Implementation Tasks and Subtasks
 
 ### Task 1: Environment Setup and Root Workspace Configuration
-- [ ] 1.1 Configure root `package.json` with scripts for build, dev, test, and bundle generation.
-- [ ] 1.2 Set up `tsconfig.json` targeting ES2022 and DOM with strict mode enabled.
-- [ ] 1.3 Install and configure Vitest and happy-dom for unit testing.
-- [ ] 1.4 Scaffold the `web/` application directory with Vite, React 19, Tailwind CSS, and Lucide icons.
+- [x] 1.1 Configure root `package.json` with scripts for build, dev, test, and bundle generation.
+- [x] 1.2 Set up `tsconfig.json` targeting ES2022 and DOM with strict mode enabled.
+- [x] 1.3 Install and configure Vitest and happy-dom for unit testing.
+- [x] 1.4 Scaffold the `web/` application directory with Vite, React 19, Tailwind CSS, and Lucide icons.
 
 ### Task 2: Core Ingestion Engine (Event Timing API and 3-Phase Decomposition)
-- [ ] 2.1 Define strict TypeScript interfaces in `src/core/types.ts` for raw performance entries, processed interactions, phase breakdowns, and aggregated percentiles.
-- [ ] 2.2 Implement `src/core/breakdown.ts`:
+- [x] 2.1 Define strict TypeScript interfaces in `src/core/types.ts` for raw performance entries, processed interactions, phase breakdowns, and aggregated percentiles.
+- [x] 2.2 Implement `src/core/breakdown.ts`:
   - Calculate Input Delay: `entry.processingStart - entry.startTime`
   - Calculate Processing Time: `entry.processingEnd - entry.processingStart`
   - Calculate Presentation Delay: `(entry.startTime + entry.duration) - entry.processingEnd`
   - Classify scores: Good (<= 200ms), Needs Improvement (201ms to 500ms), Poor (> 500ms).
-- [ ] 2.3 Implement `src/core/interaction.ts`:
+- [x] 2.3 Implement `src/core/interaction.ts`:
   - Group multiple raw events sharing the same `interactionId` (or fallback synthetic ID).
   - Compute p50, p75, p90, p95, and official INP metric (worst interaction for <= 50 interactions; 98th percentile for > 50).
-- [ ] 2.4 Implement `src/core/buffer.ts`:
+- [x] 2.4 Implement `src/core/buffer.ts`:
   - Thread-safe ring buffer with configurable capacity.
   - Event emitter for live subscription by UI consumers.
-- [ ] 2.5 Implement `src/core/observer.ts`:
+- [x] 2.5 Implement `src/core/observer.ts`:
   - Initialize `PerformanceObserver` listening for `event` entries.
   - Filter for relevant interactive events (`pointerdown`, `pointerup`, `click`, `keydown`, `keyup`).
   - Graceful fallback for environments lacking `durationThreshold`.
 
 ### Task 3: Chromium LoAF (Long Animation Frames) Script Attribution
-- [ ] 3.1 Define LoAF interfaces in `src/loaf/types.ts` mapping Chromium 123+ `long-animation-frame` structures.
-- [ ] 3.2 Implement `src/loaf/loaf_observer.ts`:
+- [x] 3.1 Define LoAF interfaces in `src/loaf/types.ts` mapping Chromium 123+ `long-animation-frame` structures.
+- [x] 3.2 Implement `src/loaf/loaf_observer.ts`:
   - Safely register `PerformanceObserver` for `long-animation-frame` with feature detection.
   - Extract frame duration, render start, style/layout duration, and blocking duration.
-- [ ] 3.3 Implement `src/loaf/script_parser.ts`:
+- [x] 3.3 Implement `src/loaf/script_parser.ts`:
   - Parse `entry.scripts` array into clean structured records.
   - Normalize script URL, function name, character index, execution duration, and invoker type (`user-callback`, `event-listener`, `promise-resolve`, `timer`).
-- [ ] 3.4 Implement `src/loaf/frame_correlator.ts`:
+- [x] 3.4 Implement `src/loaf/frame_correlator.ts`:
   - Match LoAF entries with user interactions whose execution window overlaps the long frame.
   - Link culprit scripts directly to the triggering interaction.
 
 ### Task 4: Layout Thrashing and Forced Synchronous Reflow Detector
-- [ ] 4.1 Define trigger properties in `src/dom/layout_rules.ts` (`offsetWidth`, `clientHeight`, `getBoundingClientRect`, `getComputedStyle`, etc.).
-- [ ] 4.2 Implement `src/dom/reflow_detector.ts`:
+- [x] 4.1 Define trigger properties in `src/dom/layout_rules.ts` (`offsetWidth`, `clientHeight`, `getBoundingClientRect`, `getComputedStyle`, etc.).
+- [x] 4.2 Implement `src/dom/reflow_detector.ts`:
   - Patch DOM geometry property getters on `Element.prototype` and `HTMLElement.prototype`.
   - Patch style mutation methods and property setters (`style.cssText`, `style.*`, `setAttribute`, `classList`).
   - Track read-after-write sequences occurring within the same animation frame.
@@ -183,56 +183,73 @@ inplens/
   - Expose start/stop hooks and thrashing frequency counters.
 
 ### Task 5: Diagnostic Rule Engine and Session Exporter
-- [ ] 5.1 Implement `src/core/rules.ts`:
+- [x] 5.1 Implement `src/core/rules.ts`:
   - Evaluate dominant delay phase (Input vs Processing vs Presentation).
   - Evaluate layout thrashing severity and LoAF script impact.
   - Generate concrete, actionable code remediation recommendations.
-- [ ] 5.2 Implement `src/export/session_exporter.ts`:
+- [x] 5.2 Implement `src/export/session_exporter.ts`:
   - Export full interaction history, LoAF records, reflow alerts, and summary stats to JSON.
   - Generate formatted Markdown diagnostic audit report.
 
 ### Task 6: Synthetic Interaction Stress Fuzzer
-- [ ] 6.1 Implement `src/fuzzer/workloads.ts` with real workloads:
+- [x] 6.1 Implement `src/fuzzer/workloads.ts` with real workloads:
   - Heavy synchronous loop (blocks main thread for customizable milliseconds).
   - Forced layout thrashing loop (interleaved DOM reads and writes).
   - Paint and reflow delay (large DOM injection with synchronous recalculation).
   - Microtask promise chain flood.
-- [ ] 6.2 Implement `src/fuzzer/interaction_fuzzer.ts`:
+- [x] 6.2 Implement `src/fuzzer/interaction_fuzzer.ts`:
   - Dispatches rapid automated synthetic interactions to test p95 aggregation.
 
 ### Task 7: Floating In-Page HUD Overlay
-- [ ] 7.1 Implement `src/overlay/hud.ts`:
+- [x] 7.1 Implement `src/overlay/hud.ts`:
   - Self-contained DOM injection with minimal performance footprint.
   - Floating pill showing current INP badge and value in milliseconds.
   - Expandable drawer with recent interactions, breakdown bars, and culprit scripts.
   - Quick action buttons to launch stress workloads or expand the studio.
-- [ ] 7.2 Implement `src/overlay/badge.css` with zero external dependencies.
+- [x] 7.2 Implement `src/overlay/badge.css` with zero external dependencies.
 
 ### Task 8: Diagnostics Studio Web Application (React 19)
-- [ ] 8.1 Build `web/src/components/InpScorecard.tsx`:
+- [x] 8.1 Build `web/src/components/InpScorecard.tsx`:
   - Real-time gauge, status pill (Good/Needs Improvement/Poor), and percentile stats.
-- [ ] 8.2 Build `web/src/components/ThreePhaseBar.tsx`:
+- [x] 8.2 Build `web/src/components/ThreePhaseBar.tsx`:
   - Interactive stacked bar comparing Input Delay, Processing Time, and Presentation Delay.
-- [ ] 8.3 Build `web/src/components/LoafFlameGraph.tsx`:
+- [x] 8.3 Build `web/src/components/LoafFlameGraph.tsx`:
   - Visual timeline representing long frames and blocking script executions.
-- [ ] 8.4 Build `web/src/components/ReflowAlertList.tsx`:
+- [x] 8.4 Build `web/src/components/ReflowAlertList.tsx`:
   - List of detected layout thrashing incidents with caller stack traces.
-- [ ] 8.5 Build `web/src/components/InteractionTable.tsx`:
+- [x] 8.5 Build `web/src/components/InteractionTable.tsx`:
   - Filterable table of every interaction with detailed drawer inspection.
-- [ ] 8.6 Build `web/src/components/StressPlayground.tsx`:
+- [x] 8.6 Build `web/src/components/StressPlayground.tsx`:
   - Interactive fuzzer controls to test and trigger real INP spikes live.
-- [ ] 8.7 Build `web/src/components/RemediationCard.tsx`:
+- [x] 8.7 Build `web/src/components/RemediationCard.tsx`:
   - Actionable advice based on detected bottlenecks.
 
 ### Task 9: Bundling, Verification, and Testing
-- [ ] 9.1 Build automated unit tests in `tests/` covering breakdown, aggregation, reflow, and correlation.
-- [ ] 9.2 Configure Vite build targets for:
+- [x] 9.1 Build automated unit tests in `tests/` covering breakdown, aggregation, reflow, and correlation.
+- [x] 9.2 Configure Vite build targets for:
   - Library ESM/CJS build (`dist/index.js`, `dist/index.mjs`)
   - Standalone browser IIFE snippet (`dist/inplens.iife.js`)
   - Web studio build (`web/dist/`)
-- [ ] 9.3 Verify end-to-end functionality in a real browser session.
+- [x] 9.3 Verify end-to-end functionality in a real browser session.
 
 ### Task 10: Documentation and Asset Generation
-- [ ] 10.1 Write humanized `README.md` and technical guides in `docs/`.
-- [ ] 10.2 Capture authentic UI screenshots and record animated demo GIF (`docs/images/inplens_demo.gif`).
-- [ ] 10.3 Run Phase 2 of `mtlg-portfolio-sync`.
+- [x] 10.1 Write humanized `README.md` and technical guides in `docs/`.
+- [x] 10.2 Capture authentic UI screenshots and record animated demo GIF (`docs/images/inplens_demo.gif`).
+- [x] 10.3 Run Phase 2 of `mtlg-portfolio-sync`.
+
+### Task 11: Advanced Ergonomics & Diagnostics Suite
+- [x] 11.1 Live DOM Visualizer & Target Highlighter (`src/dom/element_highlighter.ts`):
+  - Pulsing highlight overlay and floating badge indicating interaction latency.
+  - DOM Breadcrumbs extraction (`['body', 'main', 'section#checkout', 'button']`).
+- [x] 11.2 React Fiber Component Hierarchy Introspection (`src/core/react_fiber.ts`):
+  - Introspects `__reactFiber$` and `__reactInternalInstance$` to extract component breadcrumbs.
+- [x] 11.3 A/B Session Comparator & Benchmarking Diff (`src/export/comparator.ts` & `SessionComparatorModal.tsx`):
+  - Ingests baseline session JSON and computes deltas ($\Delta$ INP, $\Delta$ Reflows, $\Delta$ p95) and Markdown diff report.
+- [x] 11.4 Web Audio API Latency Sonification (`src/audio/sonification.ts` & `AudioSettingsToggle.tsx`):
+  - Procedural sound chimes for fast interactions (<50ms), warning tones (>200ms), and error buzzes for layout thrashing.
+- [x] 11.5 LoAF Frame Execution Waterfall Chart (`web/src/components/LoafWaterfallChart.tsx`):
+  - Horizontal time-scale timeline visualizing frame lifecycle, script blocks, layout, and render phases.
+- [x] 11.6 Performance Budgets & Headless CI/CD Runner (`src/ci/budget.ts` & `bin/inplens-ci.mjs`):
+  - Evaluates session data against configurable budgets, exit code 0/1, and outputs GitHub Actions Markdown summaries.
+- [x] 11.7 Source Map Resolver for LoAF (`src/loaf/source_mapper.ts` & `SourceMapUploaderModal.tsx`):
+  - Translates minified bundle character offsets into original TypeScript component line and column numbers.

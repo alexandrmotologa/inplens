@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { InteractionRecord } from 'inplens';
-import { MousePointer, Search, Filter, AlertOctagon, Flame } from 'lucide-react';
+import { InteractionRecord, highlightTargetElement } from 'inplens';
+import { MousePointer, Search, Filter, AlertOctagon, Flame, Eye, Layers } from 'lucide-react';
 
 interface InteractionTableProps {
   interactions: InteractionRecord[];
@@ -24,13 +24,23 @@ export const InteractionTable: React.FC<InteractionTableProps> = ({
       }
       if (search.trim()) {
         const query = search.toLowerCase();
-        return (
-          item.target.toLowerCase().includes(query) ||
-          item.type.toLowerCase().includes(query)
-        );
+        const matchesTarget = item.target.toLowerCase().includes(query);
+        const matchesType = item.type.toLowerCase().includes(query);
+        const matchesReact = item.reactComponents?.some((c) => c.toLowerCase().includes(query));
+        return matchesTarget || matchesType || matchesReact;
       }
       return true;
     });
+
+  const handleHighlight = (e: React.MouseEvent, item: InteractionRecord) => {
+    e.stopPropagation();
+    highlightTargetElement(item.target, {
+      category: item.category,
+      label: `${item.type} (${item.breakdown.duration}ms)`,
+      autoScroll: true,
+      durationMs: 3000,
+    });
+  };
 
   return (
     <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 backdrop-blur-md">
@@ -41,7 +51,7 @@ export const InteractionTable: React.FC<InteractionTableProps> = ({
             Recorded Interactions Log
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Every user click, keypress, and tap measured via the Event Timing API.
+            Every user click, keypress, and tap measured via Event Timing with React component attribution.
           </p>
         </div>
 
@@ -51,10 +61,10 @@ export const InteractionTable: React.FC<InteractionTableProps> = ({
             <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search target..."
+              placeholder="Search target or React component..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 w-36 sm:w-44"
+              className="bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 w-44 sm:w-56"
             />
           </div>
 
@@ -83,15 +93,15 @@ export const InteractionTable: React.FC<InteractionTableProps> = ({
         </div>
       ) : (
         <div className="border border-slate-800/80 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto max-h-[360px]">
+          <div className="overflow-x-auto max-h-[380px]">
             <table className="w-full text-left text-xs font-mono">
               <thead className="bg-slate-950/80 text-slate-400 uppercase text-[10px] tracking-wider sticky top-0 border-b border-slate-800">
                 <tr>
                   <th className="py-2.5 px-3">Event</th>
-                  <th className="py-2.5 px-3">Target Element</th>
+                  <th className="py-2.5 px-3">Target &amp; React Component</th>
                   <th className="py-2.5 px-3">Latency</th>
-                  <th className="py-2.5 px-3">Phase Breakdown (In/Proc/Pres)</th>
-                  <th className="py-2.5 px-3 text-right">Signals</th>
+                  <th className="py-2.5 px-3">Phase Breakdown</th>
+                  <th className="py-2.5 px-3 text-right">Actions / Signals</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50">
@@ -104,6 +114,11 @@ export const InteractionTable: React.FC<InteractionTableProps> = ({
                       ? 'text-amber-400'
                       : 'text-rose-400';
 
+                  const reactComponent =
+                    item.reactComponents && item.reactComponents.length > 0
+                      ? item.reactComponents[item.reactComponents.length - 1]
+                      : null;
+
                   return (
                     <tr
                       key={item.id}
@@ -115,13 +130,25 @@ export const InteractionTable: React.FC<InteractionTableProps> = ({
                       <td className="py-2.5 px-3 font-semibold text-slate-300">
                         {item.type}
                       </td>
-                      <td className="py-2.5 px-3 text-slate-400 max-w-[220px] truncate" title={item.target}>
-                        {item.target}
+                      <td className="py-2.5 px-3 max-w-[240px]">
+                        <div className="truncate text-slate-300 font-semibold" title={item.target}>
+                          {item.target}
+                        </div>
+                        {reactComponent ? (
+                          <div className="flex items-center gap-1 text-[10px] text-cyan-400 font-sans truncate">
+                            <Layers className="w-2.5 h-2.5" />
+                            <span>&lt;{reactComponent}&gt;</span>
+                          </div>
+                        ) : item.breadcrumbs && item.breadcrumbs.length > 1 ? (
+                          <div className="text-[10px] text-slate-500 truncate" title={item.breadcrumbs.join(' > ')}>
+                            {item.breadcrumbs.slice(-2).join(' > ')}
+                          </div>
+                        ) : null}
                       </td>
                       <td className={`py-2.5 px-3 font-bold ${categoryBadgeColor}`}>
                         {item.breakdown.duration}ms
                       </td>
-                      <td className="py-2.5 px-3 w-48">
+                      <td className="py-2.5 px-3 w-40">
                         <div className="flex h-2 w-full bg-slate-950 rounded-full overflow-hidden">
                           <div
                             className="bg-sky-500"
@@ -142,6 +169,14 @@ export const InteractionTable: React.FC<InteractionTableProps> = ({
                       </td>
                       <td className="py-2.5 px-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={(e) => handleHighlight(e, item)}
+                            className="p-1 text-slate-400 hover:text-cyan-300 rounded hover:bg-slate-800 transition-colors"
+                            title="Highlight Target Element in DOM"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+
                           {item.loafEntries.length > 0 && (
                             <span
                               className="px-1.5 py-0.5 rounded text-[10px] bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center gap-1"

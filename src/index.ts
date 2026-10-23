@@ -3,6 +3,7 @@ import { EventTimingObserver } from './core/observer';
 import { LoafObserver } from './loaf/loaf_observer';
 import { ReflowDetector } from './dom/reflow_detector';
 import { InpFloatingHud } from './overlay/hud';
+import { audioFeedback } from './audio/sonification';
 import {
   INPLensOptions,
   INPStats,
@@ -15,6 +16,12 @@ export * from './core/breakdown';
 export * from './core/interaction';
 export * from './core/buffer';
 export * from './core/rules';
+export * from './core/react_fiber';
+export * from './dom/element_highlighter';
+export * from './audio/sonification';
+export * from './ci/budget';
+export * from './export/comparator';
+export * from './loaf/source_mapper';
 export * from './loaf/types';
 export * from './loaf/script_parser';
 export * from './loaf/frame_correlator';
@@ -43,6 +50,9 @@ export class INPLens {
     this.options = {
       enableLoaf: options.enableLoaf ?? true,
       enableReflowDetector: options.enableReflowDetector ?? true,
+      enableReactInspection: options.enableReactInspection ?? true,
+      enableAudioFeedback: options.enableAudioFeedback ?? false,
+      budgets: options.budgets ?? {},
       bufferSize: options.bufferSize ?? 200,
       autoInjectHud: options.autoInjectHud ?? true,
       durationThreshold: options.durationThreshold ?? 16,
@@ -119,12 +129,18 @@ export class INPLens {
   private setupListeners(): void {
     this.buffer.subscribe((event) => {
       if (event.type === 'interaction' && event.interaction) {
+        if (this.options.enableAudioFeedback) {
+          audioFeedback.play(event.interaction.category, event.interaction.layoutThrashingCount > 0);
+        }
         this.options.onInteraction(event.interaction);
       }
       if (event.stats) {
         this.options.onStatsUpdate(event.stats);
       }
       if (event.type === 'reflow' && event.reflow) {
+        if (this.options.enableAudioFeedback) {
+          audioFeedback.play('poor', true);
+        }
         this.options.onReflowDetected(event.reflow);
       }
     });

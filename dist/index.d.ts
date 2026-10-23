@@ -4,6 +4,46 @@
  */
 export declare function aggregateInteractionEntries(interactionId: number, entries: RawPerformanceEventEntry[]): InteractionRecord;
 
+export declare const audioFeedback: AudioFeedbackEngine;
+
+export declare class AudioFeedbackEngine {
+    private ctx;
+    private options;
+    constructor(options?: Partial<AudioSonificationOptions>);
+    setOptions(options: Partial<AudioSonificationOptions>): void;
+    getOptions(): AudioSonificationOptions;
+    private initContext;
+    /**
+     * Plays procedural audio cue corresponding to interaction performance.
+     */
+    play(category: INPScoreCategory, hasReflow?: boolean): void;
+    private playGoodChime;
+    private playWarningTone;
+    private playPoorAlarm;
+    private playReflowBuzz;
+}
+
+export declare interface AudioSonificationOptions {
+    enabled: boolean;
+    volume?: number;
+    muteGood?: boolean;
+}
+
+export declare interface BudgetEvaluationResult {
+    passed: boolean;
+    violations: BudgetViolation[];
+    summary: string;
+    evaluatedAt: string;
+}
+
+export declare interface BudgetViolation {
+    metric: string;
+    actual: number;
+    threshold: number;
+    severity: 'error' | 'warning';
+    message: string;
+}
+
 export declare interface BufferEventPayload {
     type: BufferEventType;
     interaction?: InteractionRecord;
@@ -30,6 +70,16 @@ export declare function calculatePercentile(sortedAsc: number[], p: number): num
 export declare function classifyINP(duration: number): INPScoreCategory;
 
 /**
+ * Removes active element highlight overlay.
+ */
+export declare function clearHighlight(): void;
+
+/**
+ * Compares two diagnostic sessions (Baseline vs Current) to measure performance gains or regressions.
+ */
+export declare function compareSessions(baseline: DiagnosticSessionExport, current: DiagnosticSessionExport): SessionComparisonResult;
+
+/**
  * Computes the 3-phase latency breakdown from Event Timing entry timestamps:
  * 1. Input Delay: from interaction startTime to processingStart (time in browser event queue)
  * 2. Processing Duration: from processingStart to processingEnd (JavaScript event handlers)
@@ -53,6 +103,8 @@ export declare function computeINPStats(interactions: InteractionRecord[]): INPS
  * Correlates an InteractionRecord with associated LoAF entries to identify the culprit script.
  */
 export declare function correlateInteractionWithLoaf(interaction: InteractionRecord, availableLoafs?: LoafRecord[]): InteractionAttribution;
+
+export declare const DEFAULT_BUDGET: Required<INPBudgetConfig>;
 
 /**
  * Generates high-level diagnostic guidance based on aggregate INP statistics.
@@ -80,6 +132,11 @@ export declare interface DiagnosticSessionExport {
  * Dispatches a synthetic pointer/click sequence to an element.
  */
 export declare function dispatchSyntheticClick(element: HTMLElement): void;
+
+/**
+ * Evaluates recorded metrics against configured performance budgets.
+ */
+export declare function evaluateBudgets(stats: INPStats, reflows?: ReflowIncident[], loafs?: LoafRecord[], customBudget?: INPBudgetConfig): BudgetEvaluationResult;
 
 /**
  * PerformanceObserver manager listening for PerformanceEventTiming entries.
@@ -117,9 +174,29 @@ export declare function executeFuzzedInteraction(target: HTMLElement, options: F
 export declare function exportSessionData(buffer: InteractionBuffer): DiagnosticSessionExport;
 
 /**
+ * Extracts a complete DOM breadcrumb hierarchy from root to the given element.
+ */
+export declare function extractDomBreadcrumbs(element: Element | null): string[];
+
+/**
+ * React Fiber component tree inspection utility.
+ * Traverses React Fiber internals attached to DOM nodes to extract component hierarchies.
+ */
+/**
+ * Extracts the React component hierarchy for a given DOM node.
+ * Returns an array from outermost parent to immediate component, e.g. ['App', 'Dashboard', 'Button'].
+ */
+export declare function extractReactComponentHierarchy(element: Element | null): string[];
+
+/**
  * Extracts the file basename from a full script URL.
  */
 export declare function extractScriptBasename(url: string): string;
+
+/**
+ * Formats budget evaluation results into GitHub Actions summary or terminal Markdown.
+ */
+export declare function formatBudgetMarkdown(result: BudgetEvaluationResult): string;
 
 /**
  * Formats a millisecond duration into a clean human-readable label.
@@ -133,9 +210,34 @@ export declare interface FuzzScenarioOptions {
 }
 
 /**
+ * Generates a clean Markdown diff table comparing two sessions.
+ */
+export declare function generateComparisonMarkdown(comparison: SessionComparisonResult): string;
+
+/**
  * Generates a humanized Markdown audit report from session diagnostic data.
  */
 export declare function generateMarkdownReport(session: DiagnosticSessionExport): string;
+
+export declare interface HighlightOptions {
+    category?: INPScoreCategory;
+    durationMs?: number;
+    label?: string;
+    autoScroll?: boolean;
+}
+
+/**
+ * Highlights a target DOM element with a non-intrusive bounding box and floating label.
+ */
+export declare function highlightTargetElement(target: Element | string | null, options?: HighlightOptions): void;
+
+export declare interface INPBudgetConfig {
+    maxInpMs?: number;
+    maxP95Ms?: number;
+    maxP75Ms?: number;
+    maxReflows?: number;
+    maxLoafFrames?: number;
+}
 
 export declare class InpFloatingHud {
     private buffer;
@@ -186,6 +288,12 @@ export declare interface INPLensOptions {
     enableLoaf?: boolean;
     /** Enable Layout Thrashing / Reflow interception. Default: true */
     enableReflowDetector?: boolean;
+    /** Enable React Fiber component tree inspection. Default: true */
+    enableReactInspection?: boolean;
+    /** Enable audio sonification for interactions. Default: false */
+    enableAudioFeedback?: boolean;
+    /** Performance budget configuration */
+    budgets?: INPBudgetConfig;
     /** Maximum number of interactions stored in the ring buffer. Default: 200 */
     bufferSize?: number;
     /** Automatically inject in-page floating HUD. Default: true */
@@ -202,7 +310,8 @@ export declare interface INPLensOptions {
 
 /**
  * INPLens Core Types
- * Definitions for Event Timing, 3-Phase Latency, LoAF Attribution, and Layout Thrashing.
+ * Definitions for Event Timing, 3-Phase Latency, LoAF Attribution, Layout Thrashing,
+ * React Fiber Introspection, Audio Sonification, Performance Budgets, and Session Comparison.
  */
 export declare type INPScoreCategory = 'good' | 'needs-improvement' | 'poor';
 
@@ -294,6 +403,9 @@ export declare interface InteractionRecord {
     loafEntries: LoafRecord[];
     layoutThrashingCount: number;
     reflowIncidents: ReflowIncident[];
+    reactComponents?: string[];
+    breadcrumbs?: string[];
+    targetElement?: Element | null;
 }
 
 export declare const LAYOUT_TRIGGER_METHODS: readonly string[];
@@ -334,6 +446,7 @@ export declare interface LoafRecord {
     blockingDuration: number;
     renderStart: number;
     styleAndLayoutStart: number;
+    firstUIEventTimestamp?: number;
     scripts: LoafScriptRecord[];
 }
 
@@ -345,6 +458,7 @@ export declare interface LoafScriptRecord {
     duration: number;
     pauseDuration: number;
     forcedStyleAndLayoutDuration: number;
+    resolvedLocation?: SourceLocation;
 }
 
 /**
@@ -418,6 +532,17 @@ export declare interface RawPerformanceEventEntry {
     cancelable?: boolean;
     target?: string;
     targetTagName?: string;
+    reactComponents?: string[];
+    breadcrumbs?: string[];
+}
+
+export declare interface RawSourceMapV3 {
+    version: number;
+    sources: string[];
+    names?: string[];
+    mappings: string;
+    file?: string;
+    sourcesContent?: string[];
 }
 
 /**
@@ -497,6 +622,46 @@ export declare function runMicrotaskFlood(depth?: number): Promise<void>;
  * Injects DOM elements with complex styles to induce presentation and paint delays.
  */
 export declare function runPaintDelay(elementCount?: number): Promise<void>;
+
+export declare interface SessionComparisonResult {
+    baselineTimestamp: string;
+    currentTimestamp: string;
+    metricDiffs: SessionMetricDiff[];
+    overallImprovement: boolean;
+    summary: string;
+}
+
+export declare interface SessionMetricDiff {
+    metric: string;
+    baseline: number;
+    current: number;
+    delta: number;
+    deltaPercent: number;
+    improved: boolean;
+}
+
+export declare interface SourceLocation {
+    sourceFile: string;
+    line: number;
+    column: number;
+    originalFunctionName?: string;
+}
+
+export declare class SourceMapResolver {
+    private registry;
+    /**
+     * Registers a source map payload for a given script URL.
+     */
+    registerMap(scriptUrl: string, mapPayload: string | RawSourceMapV3): void;
+    /**
+     * Resolves a bundled script URL and character position to an original source file, line, and column.
+     */
+    resolveLocation(scriptUrl: string, charPosition: number): SourceLocation | null;
+    hasMapFor(scriptUrl: string): boolean;
+    clear(): void;
+}
+
+export declare const sourceMapResolver: SourceMapResolver;
 
 /**
  * Initiates browser download of a file using a Blob URL.

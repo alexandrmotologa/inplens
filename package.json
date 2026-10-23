@@ -16,8 +16,12 @@
     },
     "./hud.css": "./dist/hud.css"
   },
+  "bin": {
+    "inplens-ci": "./bin/inplens-ci.mjs"
+  },
   "files": [
     "dist",
+    "bin",
     "README.md",
     "LICENSE"
   ],

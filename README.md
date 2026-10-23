@@ -38,10 +38,15 @@ INPLens addresses these issues with an in-browser diagnostic engine, a drop-in f
 - **Three-Phase Latency Decomposition**: Uses the Event Timing API (`PerformanceObserver`) to break every interaction into Input Delay (queue time), Processing Duration (JavaScript handlers), and Presentation Delay (frame render and composition).
 - **Chromium LoAF Script Attribution**: Integrates Chromium 123+ `long-animation-frame` entries to pinpoint the exact script URL, function name, and character position that blocked the main thread.
 - **Forced Synchronous Layout Thrashing Detector**: Instruments DOM geometry getters (`offsetWidth`, `getBoundingClientRect`, etc.) and mutation methods (`setAttribute`, `classList`) to flag read-after-write anti-patterns with caller stack traces.
-- **Automated Diagnostic Rule Engine**: Analyzes latency proportions and provides targeted code remediation recipes (`scheduler.yield()`, DOM read-batching, worker offloading).
+- **Live DOM Visualizer & Target Highlighter**: Highlights inspected interaction elements in-page with a pulsing bounding box, latency badge, and breadcrumb hierarchy (`body > main > button#checkout`).
+- **React Fiber Component Attribution**: Introspects React Fiber internals to extract component breadcrumbs (`<CheckoutModal> / <PaymentForm> / <SubmitButton>`), linking DOM clicks to JSX source components.
+- **A/B Session Comparator & Benchmarking Diff**: Uploads baseline JSON sessions, calculates performance deltas ($\Delta$ INP, $\Delta$ Reflows, $\Delta$ p95), and formats Markdown comparison tables for Pull Requests.
+- **Web Audio Latency Sonification**: Provides optional procedural audio feedback for interactions without external audio assets (subtle chime for $<50\text{ms}$, warning tone for $>200\text{ms}$, buzz for layout thrashing).
+- **LoAF Waterfall Timeline**: Displays interactive horizontal time-scale waterfall graphs breaking down script blocks, layout, and render phases.
+- **Automated Performance Budgets & CI/CD Runner**: Includes `inplens-ci` executable CLI runner that checks session metrics against `inplens.config.json` budgets and returns exit code 0 or 1.
+- **Source Map Resolver**: Maps minified bundle character positions to original TypeScript source lines and filenames.
 - **Synthetic Stress Fuzzer**: Provides built-in workloads (heavy CPU loops, layout thrashing, paint delay, burst click storms) for repeatable local benchmarking.
 - **Zero-Dependency Floating HUD**: Embeds a non-intrusive floating pill and drawer via Shadow DOM into any development website.
-- **Diagnostic Session Exporter**: Generates JSON trace files and structured Markdown audit reports for CI/CD pipelines and team sharing.
 
 ---
 
@@ -92,6 +97,26 @@ const lens = new INPLens({
 });
 
 lens.start();
+```
+
+### Automated CI/CD Budget Verification
+
+```bash
+# Evaluate session data against performance budgets in GitHub Actions
+node ./bin/inplens-ci.mjs ./inplens-session.json --max-inp 200 --max-reflows 0
+```
+
+```json
+// inplens.config.json
+{
+  "budgets": {
+    "maxInpMs": 200,
+    "maxP95Ms": 150,
+    "maxP75Ms": 100,
+    "maxReflows": 0,
+    "maxLoafFrames": 0
+  }
+}
 ```
 
 ### Next.js App Router Integration
