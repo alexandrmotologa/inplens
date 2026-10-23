@@ -1,0 +1,41 @@
+{
+  "name": "inplens",
+  "version": "1.0.0",
+  "description": "Real-time Core Web Vitals INP (Interaction to Next Paint) and LoAF diagnostic studio with layout thrashing detection",
+  "author": "Alexandr Motologa",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/inplens.cjs",
+  "module": "./dist/inplens.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/inplens.js",
+      "require": "./dist/inplens.cjs"
+    },
+    "./hud.css": "./dist/hud.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build:core": "vite build --config vite.config.core.ts",
+    "build:web": "npm run build --prefix web",
+    "build": "npm run build:core && npm run build:web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev:web": "npm run dev --prefix web",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "happy-dom": "^17.1.8",
+    "playwright": "^1.64.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vite-plugin-dts": "^4.5.3",
+    "vitest": "^3.0.7"
+  }
+}
