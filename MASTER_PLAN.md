@@ -235,7 +235,7 @@ inplens/
 ### Task 10: Documentation and Asset Generation
 - [x] 10.1 Write humanized `README.md` and technical guides in `docs/`.
 - [x] 10.2 Capture authentic UI screenshots and record animated demo GIF (`docs/images/inplens_demo.gif`).
-- [x] 10.3 Run Phase 2 of `mtlg-portfolio-sync`.
+- [x] 10.3 Publish live portfolio entry and demo assets.
 
 ### Task 11: Advanced Ergonomics & Diagnostics Suite
 - [x] 11.1 Live DOM Visualizer & Target Highlighter (`src/dom/element_highlighter.ts`):
